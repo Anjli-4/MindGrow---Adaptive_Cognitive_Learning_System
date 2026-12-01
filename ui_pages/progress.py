@@ -5,7 +5,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 
 from database import get_history, get_user_stats, DEMO_PROFILES
-from Machine_learning.prediction import get_model_info
+from machine_learning.prediction import get_model_info
 
 
 def render_html(html_str):
