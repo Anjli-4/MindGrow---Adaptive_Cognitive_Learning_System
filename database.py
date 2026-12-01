@@ -1,3 +1,4 @@
+
 import csv
 from pathlib import Path
 from datetime import datetime
@@ -75,11 +76,13 @@ DEMO_PROFILES = [
 
 def ensure_history_file():
     """
-    Ensures that data files exist and schemas match without modifying or losing existing records.
+    Ensures that data files exist and schemas match
+    without modifying or losing existing records.
     """
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    
-for file in [HISTORY_FILE, COGNITIVE_FILE, DEMO_FILE]:
+
+    for file in [HISTORY_FILE, COGNITIVE_FILE, DEMO_FILE]:
+
         if not file.exists() or file.stat().st_size == 0:
             with open(file, "w", newline="", encoding="utf-8") as f:
                 writer = csv.DictWriter(f, fieldnames=FIELDS)
@@ -95,6 +98,7 @@ for file in [HISTORY_FILE, COGNITIVE_FILE, DEMO_FILE]:
         # Check whether the CSV needs updated column headers
         if not set(FIELDS).issubset(set(old_fields)):
             updated_records = []
+
             for old in old_records:
                 record = {
                     "timestamp": old.get("timestamp") or datetime.now().isoformat(timespec="seconds"),
@@ -109,6 +113,7 @@ for file in [HISTORY_FILE, COGNITIVE_FILE, DEMO_FILE]:
                     "mistakes": old.get("mistakes") or 0,
                     "recommended_difficulty": old.get("recommended_difficulty") or old.get("difficulty") or "Medium"
                 }
+
                 updated_records.append(record)
 
             with open(file, "w", newline="", encoding="utf-8") as f:
@@ -130,8 +135,8 @@ def save_game_result(
     recommended_difficulty="Medium"
 ):
     """
-    Appends a new gameplay record strictly to real user CSV databases (game_history.csv and cognitive_data.csv).
-    Keeps demo records and actual user records cleanly separated.
+    Appends gameplay records to the appropriate CSV files.
+    Keeps demo records and actual user records separate.
     """
     ensure_history_file()
 
@@ -149,11 +154,11 @@ def save_game_result(
         "recommended_difficulty": str(recommended_difficulty)
     }
 
-    # If an active session is under a demo ID, save to demo file; otherwise strictly to real user files
+    # Keep demo and real user records separate
     if str(user_id).startswith("DEMO-"):
-    target_files = [DEMO_FILE]
-else:
-    target_files = [HISTORY_FILE, COGNITIVE_FILE]
+        target_files = [DEMO_FILE]
+    else:
+        target_files = [HISTORY_FILE, COGNITIVE_FILE]
 
     for file in target_files:
         with open(file, "a", newline="", encoding="utf-8") as f:
@@ -163,36 +168,56 @@ else:
 
 def get_history(user_id=None, include_demo=False):
     """
-    Returns list of gameplay records.
-    - If user_id starts with 'DEMO-', loads strictly from demo_learner_history.csv.
-    - Otherwise loads strictly from live game_history.csv (preserving user records separation).
+    Returns gameplay records.
+    Demo and real user records remain separate.
     """
     ensure_history_file()
     records = []
 
     target_file = HISTORY_FILE
+
     if user_id and str(user_id).startswith("DEMO-"):
-        target_file = DEMO_FILE if DEMO_FILE.exists() else HISTORY_FILE
-    elif include_demo and DEMO_FILE.exists():
-        # Optional combined view
+        target_file = DEMO_FILE
+
+    elif include_demo:
         target_file = None
 
-    files_to_read = [target_file] if target_file else [HISTORY_FILE, DEMO_FILE]
+    files_to_read = (
+        [target_file]
+        if target_file
+        else [HISTORY_FILE, DEMO_FILE]
+    )
 
     for f_path in files_to_read:
+
         if not f_path.exists():
             continue
+
         with open(f_path, "r", newline="", encoding="utf-8") as f:
             reader = csv.DictReader(f)
+
             for row in reader:
+
                 if user_id is None or str(row.get("user_id")) == str(user_id):
-                    for key in ["score", "accuracy", "time_taken", "correct", "total", "mistakes"]:
+
+                    for key in [
+                        "score",
+                        "accuracy",
+                        "time_taken",
+                        "correct",
+                        "total",
+                        "mistakes"
+                    ]:
                         try:
                             row[key] = float(row.get(key) or 0)
-                        except ValueError:
+                        except (ValueError, TypeError):
                             row[key] = 0.0
-                    if "recommended_difficulty" not in row or not row["recommended_difficulty"]:
-                        row["recommended_difficulty"] = row.get("difficulty", "Medium")
+
+                    if not row.get("recommended_difficulty"):
+                        row["recommended_difficulty"] = row.get(
+                            "difficulty", "Medium"
+                        )
+
                     records.append(row)
 
     return records
@@ -216,21 +241,35 @@ def get_user_stats(user_id):
         }
 
     total_games = len(records)
-    avg_acc = round(sum(r["accuracy"] for r in records) / total_games, 1)
+
+    avg_acc = round(
+        sum(r["accuracy"] for r in records) / total_games, 1
+    )
+
     best_score = int(max(r["score"] for r in records))
     total_pts = int(sum(r["score"] for r in records))
-    avg_time = round(sum(r["time_taken"] for r in records) / total_games, 1)
-    total_mistakes = int(sum(r.get("mistakes", 0) for r in records))
+
+    avg_time = round(
+        sum(r["time_taken"] for r in records) / total_games, 1
+    )
+
+    total_mistakes = int(
+        sum(r.get("mistakes", 0) for r in records)
+    )
 
     # Arcade gamified cognitive ranks
     if total_games >= 10 and avg_acc >= 85:
         rank = "🧠 Grandmaster Thinker"
+
     elif total_games >= 5 and avg_acc >= 75:
         rank = "⚡ Cognitive Ninja"
+
     elif total_games >= 3 and avg_acc >= 65:
         rank = "🌟 Sharp Strategist"
+
     elif total_games >= 1:
         rank = "🚀 Rising Challenger"
+
     else:
         rank = "🌱 Brain Explorer"
 
