@@ -4,7 +4,7 @@ from datetime import datetime
 
 BASE_DIR = Path(__file__).resolve().parent
 
-DATA_DIR = BASE_DIR
+DATA_DIR = BASE_DIR / "Data"
 
 HISTORY_FILE = DATA_DIR / "game_history.csv"
 COGNITIVE_FILE = DATA_DIR / "cognitive_data.csv"
