@@ -78,8 +78,8 @@ def ensure_history_file():
     Ensures that data files exist and schemas match without modifying or losing existing records.
     """
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-
-    for file in [HISTORY_FILE, COGNITIVE_FILE]:
+    
+for file in [HISTORY_FILE, COGNITIVE_FILE, DEMO_FILE]:
         if not file.exists() or file.stat().st_size == 0:
             with open(file, "w", newline="", encoding="utf-8") as f:
                 writer = csv.DictWriter(f, fieldnames=FIELDS)
@@ -150,7 +150,10 @@ def save_game_result(
     }
 
     # If an active session is under a demo ID, save to demo file; otherwise strictly to real user files
-    target_files = [DEMO_FILE] if str(user_id).startswith("DEMO-") and DEMO_FILE.exists() else [HISTORY_FILE, COGNITIVE_FILE]
+    if str(user_id).startswith("DEMO-"):
+    target_files = [DEMO_FILE]
+else:
+    target_files = [HISTORY_FILE, COGNITIVE_FILE]
 
     for file in target_files:
         with open(file, "a", newline="", encoding="utf-8") as f:
