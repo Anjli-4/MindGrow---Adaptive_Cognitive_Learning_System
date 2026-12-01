@@ -4,7 +4,7 @@ import time
 import textwrap
 
 from database import save_game_result, get_history
-from Machine_learning.prediction import predict_difficulty, recommend_difficulty
+from machine_learning.prediction import predict_difficulty, recommend_difficulty
 
 TARGET_PAIRS = [
     {"target": "🎯", "base": "🎪", "desc": "Target among Circuses"},
