@@ -3,7 +3,7 @@ import pandas as pd
 import textwrap
 
 from database import get_user_stats, get_history, DEMO_PROFILES
-from Machine_learning.prediction import get_model_info
+from machine_learning.prediction import get_model_info
 
 
 def render_html(html_str):
